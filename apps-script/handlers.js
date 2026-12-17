@@ -5,7 +5,7 @@ function handleWrapped(e) {
     : new Date().getFullYear();
 
   const championsByMonth = getChampionsByMonth(year);
-  const rankingOlimpico = generateOlympicRankingByYear(year);
+  const rankingOlimpico = generateOlympicRankingByYear(year, championsByMonth);
 
   if (championsByMonth.length === 0 && rankingOlimpico.length === 0) {
     return `📦 *Wrapped ${year}*\n\nNenhum dado encontrado para este ano.`;

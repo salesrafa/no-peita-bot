@@ -1,6 +1,8 @@
 
-function generateOlympicRankingByYear(year) {
-  const championsByMonth = getChampionsByMonth(year);
+// championsByMonth (optional): an already-computed getChampionsByMonth(year),
+// so /wrapped doesn't rank every month a second time.
+function generateOlympicRankingByYear(year, championsByMonth) {
+  championsByMonth = championsByMonth || getChampionsByMonth(year);
   const medals = {}; // name -> contadores
 
   championsByMonth.forEach(month => {
@@ -26,6 +28,10 @@ function generateOlympicRankingByYear(year) {
 function getChampionsByMonth(year) {
   const result = [];
   const now = new Date();
+  // Read the sheets once for all 12 months (lazily, so a year with no finished
+  // month reads nothing). Re-reading them per month made /wrapped slow enough
+  // to hit the bot's timeout.
+  let data = null;
 
   for (let month = 0; month < 12; month++) {
     const start = new Date(year, month, 1, 0, 0, 0, 0);
@@ -35,7 +41,8 @@ function getChampionsByMonth(year) {
     // and future months are excluded from the medals/champions board.
     if (end.getTime() >= now.getTime()) continue;
 
-    const ranking = generateRankingForPeriod(start, end);
+    data = data || loadRankingData();
+    const ranking = generateRankingForPeriod(start, end, null, data);
     if (!ranking || ranking.length === 0) continue;
 
     const gold = ranking.filter(r => r.rank === 1).map(r => r.name);
@@ -104,11 +111,10 @@ function generateRankingChart(ranking, label) {
   return file.getUrl();
 }
 
-// dateFilterFn (optional): receives each daily workout's date and returns
-// true/false to include it. When provided, aggregated workouts (AB, pre-bot)
-// are ignored, since they are monthly totals without per-day dates and can't
-// be filtered by day (e.g. mystery ranking by full-moon dates).
-function generateRankingForPeriod(startDate, endDate, filtroDataFn) {
+// Reads everything a ranking needs ("treinos-AB", "usuarios", "treinos") in one
+// go. Callers that rank several periods in one request load it once and pass it
+// to generateRankingForPeriod.
+function loadRankingData() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
   const abSheet = ss.getSheetByName(SHEETS.WORKOUTS_AB);
@@ -117,7 +123,24 @@ function generateRankingForPeriod(startDate, endDate, filtroDataFn) {
   perfRecord('treinos-AB', abRows.length, Date.now() - abStartedAt);
 
   const maps = getIdentityMaps();
-  const uuidParaNome = getUuidToNameMap();
+  return {
+    abRows,
+    maps,
+    uuidToName: getUuidToNameMap(),
+    workouts: readWorkouts(maps),
+  };
+}
+
+// dateFilterFn (optional): receives each daily workout's date and returns
+// true/false to include it. When provided, aggregated workouts (AB, pre-bot)
+// are ignored, since they are monthly totals without per-day dates and can't
+// be filtered by day (e.g. mystery ranking by full-moon dates).
+// data (optional): a loadRankingData() result to reuse; read fresh if omitted.
+function generateRankingForPeriod(startDate, endDate, filtroDataFn, data) {
+  data = data || loadRankingData();
+  const abRows = data.abRows;
+  const maps = data.maps;
+  const uuidParaNome = data.uuidToName;
 
   const porPessoa = {}; // uuid -> { name, datas: [], totalAB: number }
 
@@ -134,7 +157,7 @@ function generateRankingForPeriod(startDate, endDate, filtroDataFn) {
   }
 
   // ---------- daily workouts (post-bot) ----------
-  readWorkouts(maps).forEach(t => {
+  data.workouts.forEach(t => {
     if (t.date < startDate || t.date > endDate) return;
     if (filtroDataFn && !filtroDataFn(t.date)) return;
     if (!t.uuid) return;
