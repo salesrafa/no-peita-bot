@@ -97,7 +97,6 @@ npm start
 - **`/ranking`** — monthly workout ranking (with tiebreakers).
 - **`/ranking MM/AAAA`** — ranking for a specific month.
 - **`/rankingano`** (or **`/rankingano AAAA`**) — cumulative ranking for the current (or a specific) year.
-- **`/anografico`** (or **`/anografico AAAA`**) — a chart with the top 10 athletes of the year.
 - **`/wrapped`** (or **`/wrapped AAAA`**) — year in review: champions per month and the medals board.
 - **`/eu`** — your workouts in the current month, plus your "animal of the month" badge.
 - **`/meta`** (or **`/meta NÚMERO`**) — shows your annual goal progress, or sets it.
@@ -109,6 +108,8 @@ npm start
 - **`/ticketstatus ID`** — checks the status of a ticket by its ID.
 - **`/apagar`** — (admins only) deletes a workout; reply to the `/pontuar` message and send `/apagar`.
 - **`/ajuda`** — shows the full list of available commands.
+
+**Disabled commands.** `/anografico` and the World Cup pool ("bolão") commands (`/jogos`, `/palpite`, `/meuspalpites`, `/bolao`, `/bolao-regras`, `/resultado`, `/sincronizar`, `/reapurar`, `/importarjogos`) answer "Esse comando foi desativado." Their code is still there. To turn one back on, remove it from `DISABLED_COMMANDS` in `apps-script/comum.js` and add it back to `/ajuda`.
 
 ---
 

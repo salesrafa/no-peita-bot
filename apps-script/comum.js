@@ -29,6 +29,24 @@ const PREDICTION_COL = { UUID: 0, MATCH_ID: 1, HOME_GOALS: 2, AWAY_GOALS: 3, CRE
 
 // Reused user-facing message (kept in pt-BR — shown to the user).
 const MSG_NOT_REGISTERED = "🚫 Você ainda não está cadastrado. Use: /cadastro Seu Nome";
+const MSG_DISABLED_COMMAND = "🚫 Esse comando foi desativado.";
+
+// Commands whose access was removed: doPost answers MSG_DISABLED_COMMAND
+// instead of calling their handler. The handlers stay in the code; to turn a
+// command back on, take it out of this list and add it back to handleHelp.
+const DISABLED_COMMANDS = [
+  '/anografico',
+  // Bolão da Copa
+  '/jogos',
+  '/palpite',
+  '/meuspalpites',
+  '/bolao',
+  '/bolao-regras',
+  '/resultado',
+  '/sincronizar',
+  '/reapurar',
+  '/importarjogos',
+];
 
 // True if the user (object from getUserByIdentifier) has the admin role.
 function isAdmin(user) {

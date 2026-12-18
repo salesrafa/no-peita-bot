@@ -42,7 +42,13 @@ function doPost(e) {
   logMessage(e, command);
   const tLog = Date.now();
 
-  switch (command) {
+  // A disabled command never reaches its handler (see DISABLED_COMMANDS).
+  const route = DISABLED_COMMANDS.includes(command) ? 'disabled' : command;
+
+  switch (route) {
+    case 'disabled':
+      responseText = MSG_DISABLED_COMMAND;
+      break;
     case '/cadastro':
       responseText = handleRegister(e);
       break;

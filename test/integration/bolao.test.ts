@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { loadShell } from '../helpers/gasShell';
 
+// The bolão commands are disabled in production (DISABLED_COMMANDS), but their
+// code stays, so these tests re-enable them to keep it covered.
+const BOLAO_ENABLED = { enableDisabledCommands: true };
+
 // Match dates are relative to "now" so /jogos and the kickoff lock behave
 // deterministically. We seed a match TOMORROW at noon (always open) plus a
 // registered user.
@@ -20,7 +24,7 @@ function setup() {
       ['id', 'fase', 'mandante', 'visitante', 'data', 'hora', 'gols_mandante', 'gols_visitante', 'status'],
       [1, 'Grupos', 'BRA', 'SUI', tomorrowStr, '13:00', '', '', 'agendado'],
     ],
-  });
+  }, BOLAO_ENABLED);
 }
 
 const FROM = '111@c.us';
@@ -131,7 +135,7 @@ function setupGrading() {
       ['uuid', 'nome', 'data', 'msgId'],
       ['uuid-rafa', 'Rafa', yesterday, 'm1'], // only Rafa trained on match day
     ],
-  });
+  }, BOLAO_ENABLED);
 }
 
 const ADMIN = 'admin@c.us';
@@ -247,7 +251,7 @@ describe('bolão — regradeRecentMatches', () => {
         ['uuid-rafa', 'Rafa', yesterday, 'm1'], // trained on the recent match's day
         ['uuid-rafa', 'Rafa', old, 'm2'],       // and on the old one's day
       ],
-    });
+    }, BOLAO_ENABLED);
   }
 
   it('applies the ×2 to a recent match once the workout exists', () => {
