@@ -530,72 +530,82 @@ function retroNames(names, max) {
   return names.slice(0, -1).join(", ") + " e " + names[names.length - 1];
 }
 
+// Each section is its own WhatsApp message ("stories"): the bot sends them one
+// by one, with "digitando…" in between (see MESSAGE_BREAK).
 function formatRetroPerson(p, year, preview) {
-  let text = preview ? `🔒 _Prévia só pra admins: ${year} ainda não acabou._\n\n` : "";
-  text += `🎁 *Retro ${year} — ${p.name}*\n`;
-  text += `━━━━━━━━━━━━━━━\n\n`;
+  const slides = [];
 
-  text += `🏋️ *Seu ano em números*\n`;
-  text += `• ${retroCount(p.days, "dia", "dias")} de treino\n`;
-  text += `• Treinou em ${p.activeWeeks} das ${p.totalWeeks} semanas\n`;
+  let intro = preview ? `🔒 _Prévia só pra admins: ${year} ainda não acabou._\n\n` : "";
+  intro += `🎁 *Retro ${year} — ${p.name}*\n`;
+  intro += `━━━━━━━━━━━━━━━\n\n`;
+  intro += `🏋️ *Seu ano em números*\n`;
+  intro += `• ${retroCount(p.days, "dia", "dias")} de treino\n`;
+  intro += `• Treinou em ${p.activeWeeks} das ${p.totalWeeks} semanas\n`;
   if (p.annualRank !== null) {
     const pct = p.topPct <= RETRO_SHOW_TOP_PCT ? ` — top ${p.topPct}% do grupo` : "";
-    text += `• ${RETRO_MEDALS[p.annualRank] || ""}${p.annualRank}º lugar no ranking do ano${pct}\n`;
+    intro += `• ${RETRO_MEDALS[p.annualRank] || ""}${p.annualRank}º lugar no ranking do ano${pct}\n`;
   }
-  text += `• Primeiro treino do ano: ${retroDayMonth(p.firstDay)}\n\n`;
+  intro += `• Primeiro treino do ano: ${retroDayMonth(p.firstDay)}`;
+  slides.push(intro);
 
-  text += `📅 *Calendário*\n`;
-  text += `• Mês mais forte: ${getMonthNamePtBr(p.bestMonth.month)} (${retroCount(p.bestMonth.days, "treino", "treinos")})\n`;
-  text += `• Dia favorito: ${RETRO_WEEKDAYS[p.favoriteWeekday.weekday]} (${retroCount(p.favoriteWeekday.days, "treino", "treinos")})\n`;
+  let calendar = `📅 *Calendário*\n`;
+  calendar += `• Mês mais forte: ${getMonthNamePtBr(p.bestMonth.month)} (${retroCount(p.bestMonth.days, "treino", "treinos")})\n`;
+  calendar += `• Dia favorito: ${RETRO_WEEKDAYS[p.favoriteWeekday.weekday]} (${retroCount(p.favoriteWeekday.days, "treino", "treinos")})`;
   if (p.streak.days >= 2) {
-    text += `• 🔥 Maior sequência: ${p.streak.days} dias seguidos (${retroDayMonth(p.streak.start)} a ${retroDayMonth(p.streak.end)})\n`;
+    calendar += `\n• 🔥 Maior sequência: ${p.streak.days} dias seguidos (${retroDayMonth(p.streak.start)} a ${retroDayMonth(p.streak.end)})`;
   }
-  text += `\n`;
+  slides.push(calendar);
 
   const first = p.bestiary[0].month;
   const last = p.bestiary[p.bestiary.length - 1].month;
   const range = first === last
     ? `em ${getMonthNamePtBr(first).toLowerCase()}`
     : `de ${getMonthNamePtBr(first).toLowerCase()} a ${getMonthNamePtBr(last).toLowerCase()}`;
-  text += `🐾 *Seu bestiário*\n`;
-  text += `${p.bestiary.map(b => b.animal.emoji).join(" ")}\n`;
-  text += `_(${range})_\n`;
   const top = p.topAnimal;
-  text += `Seu bicho mais alto: ${top.animal.emoji} *${top.animal.name}* em ${getMonthNamePtBr(top.month)} — ${top.animal.vibe}\n\n`;
+  slides.push(
+    `🐾 *Seu bestiário*\n` +
+    `${p.bestiary.map(b => b.animal.emoji).join(" ")}\n` +
+    `_(${range})_\n` +
+    `Seu bicho mais alto: ${top.animal.emoji} *${top.animal.name}* em ${getMonthNamePtBr(top.month)} — ${top.animal.vibe}`
+  );
 
-  text += `🕐 *Sua tribo: ${p.tribe.emoji} ${p.tribe.name}*\n`;
-  text += `_${p.tribe.vibe}_\n`;
+  let tribe = `🕐 *Sua tribo: ${p.tribe.emoji} ${p.tribe.name}*\n`;
+  tribe += `_${p.tribe.vibe}_`;
   if (p.tribe.byTime) {
-    text += `• Você costuma bater o ponto por volta das ${Math.round(p.typicalMinutes / 60) % 24}h\n`;
-    text += `• Check-in mais cedo: ${retroClock(p.earliest.minutes)} (${retroDayMonth(p.earliest.date)})\n`;
+    tribe += `\n• Você costuma bater o ponto por volta das ${Math.round(p.typicalMinutes / 60) % 24}h`;
+    tribe += `\n• Check-in mais cedo: ${retroClock(p.earliest.minutes)} (${retroDayMonth(p.earliest.date)})`;
     if (p.latest.minutes !== p.earliest.minutes) {
-      text += `• Check-in mais tarde: ${retroClock(p.latest.minutes)} (${retroDayMonth(p.latest.date)})\n`;
+      tribe += `\n• Check-in mais tarde: ${retroClock(p.latest.minutes)} (${retroDayMonth(p.latest.date)})`;
     }
     if (p.timed < p.days) {
-      text += `_Horário do check-in em ${p.timed} dos ${p.days} treinos (os retroativos não têm horário)._\n`;
+      tribe += `\n_Horário do check-in em ${p.timed} dos ${p.days} treinos (os retroativos não têm horário)._`;
     }
   } else {
-    text += `• ${Math.round(p.weekendShare * 100)}% dos seus treinos foram no fim de semana\n`;
-    text += `_Poucos check-ins com horário, então a tribo saiu pelos dias da semana._\n`;
+    tribe += `\n• ${Math.round(p.weekendShare * 100)}% dos seus treinos foram no fim de semana`;
+    tribe += `\n_Poucos check-ins com horário, então a tribo saiu pelos dias da semana._`;
   }
-  text += `\n`;
+  slides.push(tribe);
 
   if (p.partner) {
-    text += `🤝 *Parceiro de treino: ${p.partner.name}*\n`;
-    text += `Vocês bateram o ponto com menos de 1h de diferença em ${p.partner.days} dias.\n\n`;
+    slides.push(
+      `🤝 *Parceiro de treino: ${p.partner.name}*\n` +
+      `Vocês bateram o ponto com menos de 1h de diferença em ${p.partner.days} dias.`
+    );
   }
 
   if (p.rival) {
-    text += formatRetroRival(p.rival, year) + `\n\n`;
+    slides.push(formatRetroRival(p.rival, year));
   }
 
   if (p.goal.reachedOn) {
-    text += `🎯 *Meta de ${p.goal.value} treinos batida em ${retroDayMonth(p.goal.reachedOn)}!* 🏆\n\n`;
+    slides.push(`🎯 *Meta de ${p.goal.value} treinos batida em ${retroDayMonth(p.goal.reachedOn)}!* 🏆`);
   }
 
-  text += `🙌 Valeu por fazer parte do No Peita em ${year}! Bora pra ${year + 1} 💪\n`;
-  text += `👥 A retro do grupo: /retro grupo`;
-  return text;
+  slides.push(
+    `🙌 Valeu por fazer parte do No Peita em ${year}! Bora pra ${year + 1} 💪\n` +
+    `👥 A retro do grupo: /retro grupo`
+  );
+  return joinMessages(slides);
 }
 
 function formatRetroRival(r, year) {
@@ -612,33 +622,29 @@ function formatRetroRival(r, year) {
 }
 
 function formatRetroGroup(g, year, preview) {
-  let text = preview ? `🔒 _Prévia só pra admins: ${year} ainda não acabou._\n\n` : "";
-  text += `🎁 *Retro ${year} — No Peita*\n`;
-  text += `━━━━━━━━━━━━━━━\n\n`;
+  let intro = preview ? `🔒 _Prévia só pra admins: ${year} ainda não acabou._\n\n` : "";
+  intro += `🎁 *Retro ${year} — No Peita*\n`;
+  intro += `━━━━━━━━━━━━━━━\n\n`;
 
   if (g.athletes === 0) {
-    return text + `Nenhum treino registrado em ${year}.`;
+    return intro + `Nenhum treino registrado em ${year}.`;
   }
 
-  text += `🏋️ *O grupo em números*\n`;
-  text += `• ${retroCount(g.athletes, "atleta", "atletas")} e ${retroCount(g.workouts, "treino", "treinos")}\n`;
-  text += `• Dia mais movimentado: ${retroDayMonth(g.busiestDay.date)} (${retroCount(g.busiestDay.count, "pessoa treinou", "pessoas treinaram")})\n`;
-  text += `• Mês mais forte: ${getMonthNamePtBr(g.bestMonth.month)} (${retroCount(g.bestMonth.days, "treino", "treinos")})\n`;
-  text += `• Dia favorito do grupo: ${RETRO_WEEKDAYS[g.favoriteWeekday.weekday]}\n\n`;
+  const slides = [];
+  intro += `🏋️ *O grupo em números*\n`;
+  intro += `• ${retroCount(g.athletes, "atleta", "atletas")} e ${retroCount(g.workouts, "treino", "treinos")}\n`;
+  intro += `• Dia mais movimentado: ${retroDayMonth(g.busiestDay.date)} (${retroCount(g.busiestDay.count, "pessoa treinou", "pessoas treinaram")})\n`;
+  intro += `• Mês mais forte: ${getMonthNamePtBr(g.bestMonth.month)} (${retroCount(g.bestMonth.days, "treino", "treinos")})\n`;
+  intro += `• Dia favorito do grupo: ${RETRO_WEEKDAYS[g.favoriteWeekday.weekday]}`;
+  slides.push(intro);
 
   if (g.podium.length > 0) {
-    text += `🏆 *Pódio do ano*\n`;
-    g.podium.forEach(r => {
-      text += `${RETRO_MEDALS[r.rank]}${r.name} — ${retroCount(r.total, "treino", "treinos")}\n`;
-    });
-    text += `\n`;
+    slides.push(`🏆 *Pódio do ano*\n` + g.podium
+      .map(r => `${RETRO_MEDALS[r.rank]}${r.name} — ${retroCount(r.total, "treino", "treinos")}`)
+      .join("\n"));
   }
 
-  text += `🕐 *Tribos*\n`;
-  g.tribes.forEach(t => {
-    text += `${t.tribe.emoji} ${t.tribe.name}: ${t.count}\n`;
-  });
-  text += `\n`;
+  slides.push(`🕐 *Tribos*\n` + g.tribes.map(t => `${t.tribe.emoji} ${t.tribe.name}: ${t.count}`).join("\n"));
 
   const a = g.awards;
   const awards = [];
@@ -649,20 +655,21 @@ function formatRetroGroup(g, year, preview) {
   if (a.duo) awards.push(`🤝 Dupla do ano: ${a.duo.names.join(" & ")} (${a.duo.value} dias com menos de 1h de diferença)`);
   if (a.duel) awards.push(`⚔️ Duelo do ano: ${a.duel.names.join(" x ")} (colados no ranking em ${retroCount(a.duel.value, "mês", "meses")})`);
   if (awards.length > 0) {
-    text += `🎖️ *Prêmios*\n${awards.join("\n")}\n\n`;
+    slides.push(`🎖️ *Prêmios*\n${awards.join("\n")}`);
   }
 
   // The legendary top animal is a secret until someone earns it.
   const dragon = ANIMALS[ANIMALS.length - 1];
   if (g.dragons.length > 0) {
-    text += `${dragon.emoji} *O bicho lendário*\n`;
-    text += `O topo do bestiário é o ${dragon.emoji} ${dragon.name} (${dragon.min}+ treinos no mês). Quem chegou lá: ` +
-      g.dragons.map(d => `${d.name} (${getMonthNamePtBr(d.month)})`).join(", ") + `\n\n`;
+    slides.push(
+      `${dragon.emoji} *O bicho lendário*\n` +
+      `O topo do bestiário é o ${dragon.emoji} ${dragon.name} (${dragon.min}+ treinos no mês). Quem chegou lá: ` +
+      g.dragons.map(d => `${d.name} (${getMonthNamePtBr(d.month)})`).join(", ")
+    );
   } else {
-    text += `🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em ${year}... 👀\n\n`;
+    slides.push(`🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em ${year}... 👀`);
   }
 
-  text += `🙌 Valeu, galera! Bora pra ${year + 1} 💪\n`;
-  text += `👤 A sua retro: /retro`;
-  return text;
+  slides.push(`🙌 Valeu, galera! Bora pra ${year + 1} 💪\n👤 A sua retro: /retro`);
+  return joinMessages(slides);
 }

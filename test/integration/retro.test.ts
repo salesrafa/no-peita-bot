@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { loadShell } from '../helpers/gasShell';
+import { splitReply } from '../../src/core/messageParts';
 
 const JANUARY_2027 = new Date(2027, 0, 15, 10, 0, 0);
 const DECEMBER_2026 = new Date(2026, 11, 18, 10, 0, 0);
@@ -47,6 +48,31 @@ describe('/retro in January', () => {
     expect(text).toContain('Vocês ficaram colados no ranking em 12 meses');
     expect(text).toContain('Placar mês a mês: você na frente 12x, Bia 0x.');
     expect(text).toContain('🎯 *Meta de 80 treinos batida em');
+  });
+
+  it('comes as one message per section ("stories")', () => {
+    const env = shell(JANUARY_2027);
+    const mine = splitReply(env.post({ Body: '/retro', From: '111@c.us' }));
+    expect(mine.map((m) => m.split('\n')[0])).toEqual([
+      '🎁 *Retro 2026 — Ana*',
+      '📅 *Calendário*',
+      '🐾 *Seu bestiário*',
+      '🕐 *Sua tribo: 🌅 Tribo do Amanhecer*',
+      '🤝 *Parceiro de treino: Bia*',
+      '⚔️ *Seu rival: Bia*',
+      '🎯 *Meta de 80 treinos batida em 03/12!* 🏆',
+      '🙌 Valeu por fazer parte do No Peita em 2026! Bora pra 2027 💪',
+    ]);
+
+    const group = splitReply(env.post({ Body: '/retro grupo', From: '111@c.us' }));
+    expect(group.map((m) => m.split('\n')[0])).toEqual([
+      '🎁 *Retro 2026 — No Peita*',
+      '🏆 *Pódio do ano*',
+      '🕐 *Tribos*',
+      '🎖️ *Prêmios*',
+      '🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em 2026... 👀',
+      '🙌 Valeu, galera! Bora pra 2027 💪',
+    ]);
   });
 
   it('gives the last of the ranking a rival too', () => {
