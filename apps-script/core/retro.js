@@ -488,16 +488,14 @@ function topDuel(duels, nameOf) {
 }
 
 // ---------------------------------------------------------------------------
-// Formatting (pt-BR, WhatsApp markdown). Celebration only: the answer goes to
-// the group, so nothing here may expose a bad number (low rank, missed goal).
+// Formatting (pt-BR, WhatsApp markdown). The answer goes to the group, so the
+// tone is celebration: e.g. the goal shows only when it was reached.
 // ---------------------------------------------------------------------------
 
 const RETRO_WEEKDAYS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const RETRO_MEDALS = { 1: "🥇 ", 2: "🥈 ", 3: "🥉 " };
-// The annual position shows only in the top RETRO_SHOW_TOP_PCT% of the group
-// (with only 3 people, 3rd is last), and only up to RETRO_SHOW_RANK_UP_TO;
-// below that, just the "top X%".
-const RETRO_SHOW_RANK_UP_TO = 10;
+// Everybody sees their annual position (it's public in /rankingano anyway);
+// the "top X%" is added only up to here, where it still reads as a compliment.
 const RETRO_SHOW_TOP_PCT = 50;
 
 function retroPad(n) {
@@ -540,10 +538,9 @@ function formatRetroPerson(p, year, preview) {
   text += `🏋️ *Seu ano em números*\n`;
   text += `• ${retroCount(p.days, "dia", "dias")} de treino\n`;
   text += `• Treinou em ${p.activeWeeks} das ${p.totalWeeks} semanas\n`;
-  if (p.topPct !== null && p.topPct <= RETRO_SHOW_TOP_PCT) {
-    text += p.annualRank <= RETRO_SHOW_RANK_UP_TO
-      ? `• ${RETRO_MEDALS[p.annualRank] || ""}${p.annualRank}º lugar no ranking do ano — top ${p.topPct}% do grupo\n`
-      : `• Top ${p.topPct}% do grupo no ranking do ano\n`;
+  if (p.annualRank !== null) {
+    const pct = p.topPct <= RETRO_SHOW_TOP_PCT ? ` — top ${p.topPct}% do grupo` : "";
+    text += `• ${RETRO_MEDALS[p.annualRank] || ""}${p.annualRank}º lugar no ranking do ano${pct}\n`;
   }
   text += `• Primeiro treino do ano: ${retroDayMonth(p.firstDay)}\n\n`;
 

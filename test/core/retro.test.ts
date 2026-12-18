@@ -224,11 +224,16 @@ describe('formatRetroPerson', () => {
     expect(text).toContain('Bora pra 2027');
   });
 
-  it('never exposes a low rank or a missed goal', () => {
+  it('shows everyone their annual position, with the "top X%" only in the top half', () => {
     const r = retro(crowd());
-    const text = formatRetroPerson(r.people.p29, YEAR, false);
-    expect(text).not.toContain('lugar no ranking');
-    expect(text).not.toContain('Top ');
+    expect(formatRetroPerson(r.people.p14, YEAR, false))
+      .toContain('• 15º lugar no ranking do ano — top 50% do grupo\n');
+    expect(formatRetroPerson(r.people.p29, YEAR, false))
+      .toContain('• 30º lugar no ranking do ano\n');
+  });
+
+  it('leaves out a missed goal', () => {
+    const text = formatRetroPerson(retro(crowd()).people.p29, YEAR, false);
     expect(text).not.toContain('🎯');
   });
 

@@ -53,7 +53,7 @@ describe('/retro in January', () => {
     const env = shell(JANUARY_2027);
     const text = env.post({ Body: '/retro', From: '333@c.us' });
     expect(text).toContain('⚔️ *Seu rival: Bia*');
-    expect(text).not.toContain('lugar no ranking');
+    expect(text).toContain('• 🥉 3º lugar no ranking do ano\n');
   });
 
   it("shows the group's retro, also to someone who isn't registered", () => {
