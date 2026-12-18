@@ -774,12 +774,6 @@ function handleHelp() {
   text += `• /rankingano AAAA\n`;
   text += `  Ranking de um ano específico.\n\n`;
 
-  text += `• /anografico\n`;
-  text += `  Gráfico com o top 10 atletas do ano atual.\n\n`;
-
-  text += `• /anografico AAAA\n`;
-  text += `  Gráfico com o top 10 atletas de um ano específico.\n\n`;
-
   text += `• /rankingmisterioso\n`;
   text += `  Ranking considerando apenas treinos em dias ímpares com lua cheia 🌕.\n\n`;
 
@@ -815,35 +809,6 @@ function handleHelp() {
 
   text += `• /ticketstatus ID\n`;
   text += `  Consulta o status de um ticket específico.\n\n`;
-
-  text += `⚽ *Bolão da Copa*\n`;
-  text += `• /jogos\n`;
-  text += `  Lista os jogos de hoje e amanhã com as siglas dos times.\n\n`;
-
-  text += `• /palpite BRAxSUI 2x1\n`;
-  text += `  Registra seu palpite (vale até o início do jogo).\n`;
-  text += `  ⚠️ Os pontos só contam se você treinar no dia do jogo!\n\n`;
-
-  text += `• /meuspalpites\n`;
-  text += `  Lista seus palpites e os pontos de cada um.\n\n`;
-
-  text += `• /bolao\n`;
-  text += `  Ranking do bolão. Placar exato 4 pts, vencedor 2 pts — e *dobra* se você treinou no dia do jogo!\n\n`;
-
-  text += `• /bolao-regras\n`;
-  text += `  Detalha os comandos do bolão e a pontuação.\n\n`;
-
-  text += `• /resultado BRAxSUI 2x1 (só admins)\n`;
-  text += `  Lança o placar final e apura os palpites daquele jogo.\n\n`;
-
-  text += `• /sincronizar (só admins)\n`;
-  text += `  Busca os placares já encerrados e apura automaticamente.\n\n`;
-
-  text += `• /reapurar (só admins)\n`;
-  text += `  Reapura TODOS os jogos encerrados (recalcula os pontos do zero).\n\n`;
-
-  text += `• /importarjogos (só admins)\n`;
-  text += `  Importa os jogos do mata-mata já definidos pra tabela.\n\n`;
 
   text += `❓ *Ajuda*\n`;
   text += `• /ajuda\n`;

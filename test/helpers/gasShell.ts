@@ -98,7 +98,13 @@ const APP_FILES = [
 
 function pad2(n: number) { return String(n).padStart(2, '0'); }
 
-export function loadShell(seed: Record<string, Rows> = {}) {
+export interface ShellOptions {
+  /** Re-enables the commands in DISABLED_COMMANDS, so tests can keep covering
+   *  their handlers (still in the code, only unreachable in production). */
+  enableDisabledCommands?: boolean;
+}
+
+export function loadShell(seed: Record<string, Rows> = {}, options: ShellOptions = {}) {
   const ss = new FakeSpreadsheet({ ...DEFAULT_SEED, ...seed });
   let uuidCounter = 0;
 
@@ -144,13 +150,15 @@ export function loadShell(seed: Record<string, Rows> = {}) {
 
   const names = new Set<string>();
   for (const m of src.matchAll(/^function\s+(\w+)\s*\(/gm)) names.add(m[1]);
-  const epilogue = `\n;__app = { ${[...names].join(', ')} };`;
+  const epilogue = `\n;__app = { ${[...names].join(', ')}, DISABLED_COMMANDS };`;
   ctx.__app = {};
   vm.createContext(ctx);
   // eslint-disable-next-line sonarjs/code-eval -- intentional: loads the full Apps Script app in a sandboxed VM for testing
   vm.runInContext(src + epilogue, ctx, { filename: 'gas-app.js' });
 
   const app = ctx.__app;
+  // Same array doPost reads, so emptying it re-enables every command.
+  if (options.enableDisabledCommands) app.DISABLED_COMMANDS.length = 0;
 
   /** Calls doPost with the given request params (token included by default). */
   function post(params: Record<string, string>): string {
