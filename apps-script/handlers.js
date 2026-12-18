@@ -657,10 +657,23 @@ function getGoalsSheet() {
 // exists; otherwise inherits the most recent prior year's goal. Returns
 // { value, year } of the found goal (year < target means inherited), or null.
 function getAnnualGoal(uuid, year) {
+  return pickAnnualGoal(readGoalRows(), uuid, year);
+}
+
+// All rows of the "metas" sheet (header included), or [] when it doesn't exist.
+function readGoalRows() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEETS.GOALS);
-  if (!sheet || sheet.getLastRow() <= 1) return null;
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  const startedAt = Date.now();
   const rows = sheet.getDataRange().getValues();
+  perfRecord('metas', rows.length, Date.now() - startedAt);
+  return rows;
+}
+
+// getAnnualGoal over already-read "metas" rows, so callers that need many
+// users' goals (e.g. /retro) read the sheet once.
+function pickAnnualGoal(rows, uuid, year) {
   let melhor = null; // { value, ano } com o maior ano <= alvo
   for (let i = 1; i < rows.length; i++) {
     const [u, a, m] = rows[i];

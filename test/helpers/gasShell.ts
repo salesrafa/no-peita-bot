@@ -92,8 +92,8 @@ const DEFAULT_SEED: Record<string, Rows> = {
 const AUTH_TOKEN = 'test-token';
 
 const APP_FILES = [
-  'core/animals', 'core/dates', 'core/identity', 'core/ranking', 'core/format', 'core/bolao',
-  'comum', 'utils', 'configHandlers', 'handlers', 'bolaoHandlers', 'Código',
+  'core/animals', 'core/dates', 'core/identity', 'core/ranking', 'core/format', 'core/bolao', 'core/retro',
+  'comum', 'utils', 'configHandlers', 'handlers', 'bolaoHandlers', 'retroHandlers', 'Código',
 ];
 
 function pad2(n: number) { return String(n).padStart(2, '0'); }
@@ -102,6 +102,9 @@ export interface ShellOptions {
   /** Re-enables the commands in DISABLED_COMMANDS, so tests can keep covering
    *  their handlers (still in the code, only unreachable in production). */
   enableDisabledCommands?: boolean;
+  /** Pins "now" inside the app: `new Date()` and `Date.now()` return it (dates
+   *  built from arguments are unaffected). */
+  now?: Date;
 }
 
 export function loadShell(seed: Record<string, Rows> = {}, options: ShellOptions = {}) {
@@ -153,6 +156,19 @@ export function loadShell(seed: Record<string, Rows> = {}, options: ShellOptions
   const epilogue = `\n;__app = { ${[...names].join(', ')}, DISABLED_COMMANDS };`;
   ctx.__app = {};
   vm.createContext(ctx);
+  if (options.now) {
+    // A Date subclass built inside the VM, so dates keep the VM's prototype.
+    // eslint-disable-next-line sonarjs/code-eval -- intentional: test-only clock for the sandboxed app
+    vm.runInContext(`(() => {
+      const RealDate = Date;
+      const NOW = ${options.now.getTime()};
+      class FixedDate extends RealDate {
+        constructor(...args) { if (args.length === 0) super(NOW); else super(...args); }
+        static now() { return NOW; }
+      }
+      globalThis.Date = FixedDate;
+    })();`, ctx, { filename: 'fixed-date.js' });
+  }
   // eslint-disable-next-line sonarjs/code-eval -- intentional: loads the full Apps Script app in a sandboxed VM for testing
   vm.runInContext(src + epilogue, ctx, { filename: 'gas-app.js' });
 
