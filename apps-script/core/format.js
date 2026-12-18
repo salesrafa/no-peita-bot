@@ -4,6 +4,15 @@
 
 const RANK_MEDAL = { 1: "🥇 ", 2: "🥈 ", 3: "🥉 " };
 
+// Splits a reply into several WhatsApp messages. The bot (src/core/messageParts.ts)
+// sends each part separately, with "digitando…" in between; a reply without it
+// goes out as one message. Keep the two in sync.
+const MESSAGE_BREAK = "[[next-message]]";
+
+function joinMessages(parts) {
+  return parts.join(`\n${MESSAGE_BREAK}\n`);
+}
+
 function formatRanking(ranking, title, showAnimal) {
   if (ranking.length === 0) {
     return "📊 Nenhum treino encontrado no período.";

@@ -1,6 +1,7 @@
 import axios, { AxiosResponse } from 'axios';
-import { Client, Message } from 'whatsapp-web.js';
+import { Chat, Client, Message } from 'whatsapp-web.js';
 import { url, header, scriptAuthToken } from '../config';
+import { splitReply, typingDelayMs } from '../core/messageParts';
 
 // POSTs the command to the Apps Script backend, retrying ONLY on a transient
 // 404. Apps Script's /exec sometimes returns 404 without ever running doPost,
@@ -76,9 +77,49 @@ export async function handleMessage(msg: Message, client: Client): Promise<void>
   // message's own chat) instead of client.sendMessage(msg.from), which can throw
   // on group/@lid addressing even after a successful save — the exact cause of
   // "workout recorded but replied with an error".
+  const parts = typeof responseData === 'string' ? splitReply(responseData) : [responseData];
+  if (parts.length > 1) {
+    await deliverStory(msg, parts);
+    return;
+  }
   try {
-    await msg.reply(responseData);
+    await msg.reply(parts[0]);
   } catch (err) {
     console.error('Command processed but failed to deliver the reply:', err);
   }
+}
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+// Sends a reply that comes in several messages (e.g. /retro), one at a time,
+// with "digitando…" before each one after the first. Every part goes through
+// msg.reply, the delivery that works in groups (see phase 2 above); quoting the
+// command also shows whose story it is when two people ask at once. The typing
+// state is cosmetic, so its failures are ignored, and a part that fails to
+// deliver is logged while the rest still go out.
+export async function deliverStory(
+  msg: Message,
+  parts: string[],
+  sleep: (ms: number) => Promise<void> = wait,
+): Promise<void> {
+  let chat: Chat | null = null;
+  try {
+    chat = await msg.getChat();
+  } catch (err) {
+    console.error('Could not get the chat to show "typing":', err);
+  }
+
+  for (let i = 0; i < parts.length; i++) {
+    if (i > 0) {
+      await chat?.sendStateTyping().catch(() => {});
+      await sleep(typingDelayMs(parts[i]));
+    }
+    try {
+      await msg.reply(parts[i]);
+    } catch (err) {
+      console.error(`Command processed but failed to deliver part ${i + 1}/${parts.length}:`, err);
+    }
+  }
+
+  await chat?.clearState().catch(() => {});
 }

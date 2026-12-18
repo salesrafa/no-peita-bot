@@ -98,7 +98,7 @@ npm start
 - **`/ranking MM/AAAA`** — ranking for a specific month.
 - **`/rankingano`** (or **`/rankingano AAAA`**) — cumulative ranking for the current (or a specific) year.
 - **`/wrapped`** (or **`/wrapped AAAA`**) — year in review: champions per month and the medals board.
-- **`/retro`** (or **`/retro grupo`**, optionally with **`AAAA`**) — Spotify Wrapped–style retrospective of last year, yours or the group's: numbers, calendar, monthly animals, check-in "tribe", workout partner, rival and goal. Before the year ends only admins see it, as a preview. Workouts logged with `/retroativo` have no check-in time, so they count everywhere except in the time-of-day stats.
+- **`/retro`** (or **`/retro grupo`**, optionally with **`AAAA`**) — Spotify Wrapped–style retrospective of last year, yours or the group's: numbers, calendar, monthly animals, check-in "tribe", workout partner, rival and goal. It comes as a series of messages ("stories"), with "digitando…" in between: Apps Script separates them with `MESSAGE_BREAK` (`apps-script/core/format.js`) and the bot sends each one (`src/core/messageParts.ts`). Before the year ends only admins see it, as a preview. Workouts logged with `/retroativo` have no check-in time, so they count everywhere except in the time-of-day stats.
 - **`/eu`** — your workouts in the current month, plus your "animal of the month" badge.
 - **`/meta`** (or **`/meta NÚMERO`**) — shows your annual goal progress, or sets it.
 - **`/campeoes`** — champions ranking with total titles won (🏆).

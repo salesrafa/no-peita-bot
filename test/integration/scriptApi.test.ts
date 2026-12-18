@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('axios', () => ({ default: { post: vi.fn() } }));
 import axios from 'axios';
-import { handleMessage, postToBackend } from '../../src/services/scriptApi';
+import { handleMessage, postToBackend, deliverStory } from '../../src/services/scriptApi';
+import { MESSAGE_BREAK } from '../../src/core/messageParts';
 
 const post = axios.post as unknown as ReturnType<typeof vi.fn>;
 
@@ -80,6 +81,69 @@ describe('handleMessage', () => {
     expect(errSpy).toHaveBeenCalled();
 
     errSpy.mockRestore();
+  });
+});
+
+describe('replies in several messages ("stories")', () => {
+  const story = ['🎁 Retro', '📅 Calendário', '🙌 Valeu'].join(`\n${MESSAGE_BREAK}\n`);
+
+  function fakeChat() {
+    return { sendStateTyping: vi.fn().mockResolvedValue(undefined), clearState: vi.fn().mockResolvedValue(undefined) };
+  }
+
+  beforeEach(() => {
+    post.mockReset();
+  });
+
+  it('sends each part as its own reply, in order, typing before all but the first', async () => {
+    const chat = fakeChat();
+    const msg = fakeMsg({ body: '/retro', getChat: vi.fn().mockResolvedValue(chat) });
+    const sleep = vi.fn().mockResolvedValue(undefined);
+
+    await deliverStory(msg, ['🎁 Retro', '📅 Calendário', '🙌 Valeu'], sleep);
+
+    expect(msg.reply.mock.calls.map((c: any[]) => c[0])).toEqual(['🎁 Retro', '📅 Calendário', '🙌 Valeu']);
+    expect(chat.sendStateTyping).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(chat.clearState).toHaveBeenCalledTimes(1);
+  });
+
+  it('still delivers everything when "typing" is unavailable', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const msg = fakeMsg({ getChat: vi.fn().mockRejectedValue(new Error('no chat')) });
+
+    await deliverStory(msg, ['a', 'b'], vi.fn().mockResolvedValue(undefined));
+
+    expect(msg.reply).toHaveBeenCalledTimes(2);
+    errSpy.mockRestore();
+  });
+
+  it('keeps going after a part fails to deliver, without an error message', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reply = vi.fn().mockRejectedValueOnce(new Error('send failed')).mockResolvedValue(undefined);
+    const msg = fakeMsg({ reply, getChat: vi.fn().mockResolvedValue(fakeChat()) });
+
+    await deliverStory(msg, ['a', 'b', 'c'], vi.fn().mockResolvedValue(undefined));
+
+    expect(reply.mock.calls.map((c: any[]) => c[0])).toEqual(['a', 'b', 'c']);
+    expect(reply).not.toHaveBeenCalledWith('⚠️ Ocorreu um erro ao processar seu comando.');
+    errSpy.mockRestore();
+  });
+
+  it('handleMessage turns a reply with breaks into a story', async () => {
+    vi.useFakeTimers();
+    try {
+      post.mockResolvedValue({ data: story });
+      const msg = fakeMsg({ body: '/retro', getChat: vi.fn().mockResolvedValue(fakeChat()) });
+
+      const done = handleMessage(msg, { sendMessage: vi.fn() } as any);
+      await vi.runAllTimersAsync();
+      await done;
+
+      expect(msg.reply.mock.calls.map((c: any[]) => c[0])).toEqual(['🎁 Retro', '📅 Calendário', '🙌 Valeu']);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
