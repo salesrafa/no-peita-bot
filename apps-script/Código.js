@@ -67,6 +67,9 @@ function doPost(e) {
     case '/wrapped':
       responseText = handleWrapped(e);
       break;
+    case '/retro':
+      responseText = handleRetro(e);
+      break;
     case '/rankingano':
       responseText = handleYearRanking(e);
       break;

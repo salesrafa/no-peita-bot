@@ -26,6 +26,7 @@ function computeRankingMetricsWithAB(byPerson) {
     }
 
     return {
+      uuid,
       name,
       total: uniqueDays.length + info.totalAB,
       streak: maxStreak
