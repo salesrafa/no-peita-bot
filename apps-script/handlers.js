@@ -585,37 +585,29 @@ function handleGoal(e) {
   const goalInfo = getAnnualGoal(user.uuid || user.whatsappId, year);
   const meta = goalInfo ? goalInfo.value : DEFAULT_ANNUAL_GOAL;
   const herdada = goalInfo && goalInfo.year < year; // meta veio de um ano anterior
-  const total = countWorkoutsInYear(user.uuid || user.whatsappId, year);
+  const days = workoutDaysInYear(user.uuid || user.whatsappId, year);
+  const total = Object.keys(days).length;
+  const trainedToday = !!days[workoutDayKey(now)];
 
   const pct = Math.round((total / meta) * 100);
   const barra = progressBar(total, meta);
 
   const yearStart = new Date(year, 0, 1);
-  const yearEnd = new Date(year, 11, 31, 23, 59, 59, 999);
   const umDia = 24 * 60 * 60 * 1000;
   const dayOfYear = Math.max(1, Math.floor((now - yearStart) / umDia) + 1);
-  const daysInYear = Math.round((yearEnd - yearStart) / umDia) + 1;
-  const daysLeft = Math.max(0, daysInYear - dayOfYear);
+  const daysInYear = Math.round((new Date(year + 1, 0, 1) - yearStart) / umDia);
+  // Days left in the year, today included (on Dec 31: 1).
+  const daysLeft = Math.max(1, daysInYear - dayOfYear + 1);
 
   let response = `🎯 *Meta anual ${year}*\n`;
   response += `👟 ${total} / ${meta} treinos (${pct}%)\n`;
   response += `${barra}\n`;
-  response += `📅 Faltam ${daysLeft} dia${daysLeft === 1 ? "" : "s"}\n`;
+  response += `📅 Falta${daysLeft === 1 ? "" : "m"} ${daysLeft} dia${daysLeft === 1 ? "" : "s"}\n`;
 
   if (total >= meta) {
     response += `🏆 Meta batida! Bora aumentar? (/meta N)`;
   } else {
-    const ritmo = total / dayOfYear; // treinos por dia até agora
-    const projetado = Math.round(total + ritmo * daysLeft);
-    if (projetado >= meta) {
-      response += `📈 No ritmo atual você fecha o ano em ~${projetado} — vai bater! 🎉`;
-    } else {
-      const restante = meta - total;
-      const semanas = Math.max(1, daysLeft / 7);
-      const porSemana = Math.ceil(restante / semanas);
-      response += `📉 No ritmo atual fecha em ~${projetado}. ` +
-        `Faltam ${restante} treinos — ~${porSemana}/semana pra alcançar.`;
-    }
+    response += goalPaceLine(total, meta, dayOfYear, daysLeft, trainedToday, year);
   }
 
   if (herdada) {
@@ -625,17 +617,66 @@ function handleGoal(e) {
   return response.trim();
 }
 
-// Counts the unique trained days for a user (uuid) in a year.
+// How the goal is going when it isn't reached yet. Only one workout counts per
+// day, so the days left in the year (minus today, if already trained) cap how
+// many workouts are still possible: never ask for more than 7 a week.
+function goalPaceLine(total, meta, dayOfYear, daysLeft, trainedToday, year) {
+  const restante = meta - total;
+  const disponiveis = daysLeft - (trainedToday ? 1 : 0);
+  const treinos = n => `${n} treino${n === 1 ? "" : "s"}`;
+  const dias = n => `${n} dia${n === 1 ? "" : "s"}`;
+  const falta = n => `Falta${n === 1 ? "" : "m"}`;
+  const sobra = n => `sobra${n === 1 ? "" : "m"}`;
+  const depoisDeHoje = trainedToday ? " depois de hoje" : "";
+
+  if (disponiveis === 0) {
+    return `📉 Não deu pra bater a meta em ${year}: você fecha o ano com ${total}. ` +
+      `Bora pra ${year + 1}! 💪`;
+  }
+  if (restante > disponiveis) {
+    return `📉 Não dá mais pra bater a meta: faltam ${treinos(restante)} e só ` +
+      `${sobra(disponiveis)} ${dias(disponiveis)}${depoisDeHoje}. ` +
+      `Treinando todo dia você fecha em ${total + disponiveis}. Bora! 💪`;
+  }
+  if (restante === disponiveis) {
+    if (disponiveis === 1 && !trainedToday) {
+      return `🔥 Falta 1 treino e hoje é o último dia: bora fechar a meta! 💪`;
+    }
+    return `🔥 ${falta(restante)} ${treinos(restante)} e ${sobra(disponiveis)} ` +
+      `${dias(disponiveis)}${depoisDeHoje}: só treinando todo dia até 31/12!`;
+  }
+
+  const ritmo = total / dayOfYear; // treinos por dia até agora
+  const projetado = Math.round(total + ritmo * disponiveis);
+  if (projetado >= meta) {
+    return `📈 No ritmo atual você fecha o ano em ~${projetado} — vai bater! 🎉`;
+  }
+  if (disponiveis < 14) {
+    return `📉 No ritmo atual fecha em ~${projetado}. ` +
+      `${falta(restante)} ${treinos(restante)} nos ${dias(disponiveis)} que ` +
+      `${sobra(disponiveis)}${depoisDeHoje}.`;
+  }
+  // At most 7: restante < disponiveis here.
+  const porSemana = Math.ceil(restante / (disponiveis / 7));
+  return `📉 No ritmo atual fecha em ~${projetado}. ` +
+    `Faltam ${treinos(restante)} — ~${porSemana}/semana pra alcançar.`;
+}
+
+// The unique trained days for a user (uuid) in a year, keyed by workoutDayKey.
 // Per-day dedup is redundant (the bot already limits 1/day) but guards against
 // any legacy duplicates. Does not include pre-bot rows (treinos-AB, 2025).
-function countWorkoutsInYear(uuidUsuario, year) {
+function workoutDaysInYear(uuidUsuario, year) {
   const days = {};
   readWorkouts().forEach(t => {
     if (t.uuid !== uuidUsuario) return;
     if (t.date.getFullYear() !== year) return;
-    days[`${t.date.getMonth()}-${t.date.getDate()}`] = true;
+    days[workoutDayKey(t.date)] = true;
   });
-  return Object.keys(days).length;
+  return days;
+}
+
+function workoutDayKey(date) {
+  return `${date.getMonth()}-${date.getDate()}`;
 }
 
 // "metas" sheet: one row per (uuid, year). Keeps the history of annual goals
