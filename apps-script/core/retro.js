@@ -418,13 +418,24 @@ function computeGroupRetro(people, daysByPerson, opts, partners, duels, nameOf) 
 
   const bestMonth = argMax(monthDays);
 
-  const dragons = [];
+  // Everyone under the highest animal they reached in a month (on a tie, the
+  // first month, like the personal retro), tier by tier from the top.
+  const tiers = {};
   list.forEach(p => {
-    p.bestiary.forEach(b => {
-      if (b.animal.secret) dragons.push({ name: p.name, month: b.month });
+    const top = p.topAnimal;
+    const index = ANIMALS.indexOf(top.animal);
+    const tier = tiers[index] = tiers[index] || { animal: top.animal, people: [] };
+    tier.people.push({
+      name: p.name,
+      days: top.days,
+      month: top.month,
+      months: p.bestiary.filter(b => b.animal === top.animal).length,
     });
   });
-  dragons.sort((a, b) => a.month - b.month || a.name.localeCompare(b.name));
+  const bestiary = Object.keys(tiers).map(Number).sort((a, b) => b - a).map(index => {
+    tiers[index].people.sort((a, b) => b.days - a.days || a.month - b.month || a.name.localeCompare(b.name));
+    return tiers[index];
+  });
 
   return {
     athletes: list.length,
@@ -434,7 +445,7 @@ function computeGroupRetro(people, daysByPerson, opts, partners, duels, nameOf) 
     favoriteWeekday: favoriteWeekday(weekdayDays),
     tribes: Object.values(tribeCounts).sort((a, b) => b.count - a.count || a.tribe.name.localeCompare(b.tribe.name)),
     podium: opts.annualRanking.filter(r => r.rank <= 3).map(r => ({ name: nameOf(r.uuid), rank: r.rank, total: r.total })),
-    dragons: dragons,
+    bestiary: bestiary,
     awards: {
       streak: topPeople(list, p => p.streak.days, 2),
       weeks: topPeople(list, p => p.activeWeeks, 1),
@@ -658,18 +669,33 @@ function formatRetroGroup(g, year, preview) {
     slides.push(`🎖️ *Prêmios*\n${awards.join("\n")}`);
   }
 
-  // The legendary top animal is a secret until someone earns it.
-  const dragon = ANIMALS[ANIMALS.length - 1];
-  if (g.dragons.length > 0) {
-    slides.push(
-      `${dragon.emoji} *O bicho lendário*\n` +
-      `O topo do bestiário é o ${dragon.emoji} ${dragon.name} (${dragon.min}+ treinos no mês). Quem chegou lá: ` +
-      g.dragons.map(d => `${d.name} (${getMonthNamePtBr(d.month)})`).join(", ")
-    );
-  } else {
-    slides.push(`🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em ${year}... 👀`);
+  // The group's bestiary, one message per animal from the top. The legendary
+  // top animal stays a secret until someone earns it.
+  const tierSlides = g.bestiary.map(formatRetroTier);
+  if (!g.bestiary[0].animal.secret) {
+    tierSlides.unshift(`🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em ${year}... 👀`);
   }
+  tierSlides[0] = `🐾 *Bestiário do grupo*\n` +
+    `_O bicho mais alto de cada um em ${year}, de cima pra baixo_\n\n` + tierSlides[0];
+  tierSlides.forEach(slide => slides.push(slide));
 
   slides.push(`🙌 Valeu, galera! Bora pra ${year + 1} 💪\n👤 A sua retro: /retro`);
   return joinMessages(slides);
+}
+
+// One animal of the group's bestiary: who reached it, best month first.
+function formatRetroTier(tier) {
+  const animal = tier.animal;
+  const next = ANIMALS[ANIMALS.indexOf(animal) + 1];
+  const range = !next
+    ? `${animal.min}+ treinos`
+    : next.min - 1 === animal.min
+      ? retroCount(animal.min, "treino", "treinos")
+      : `${animal.min} a ${next.min - 1} treinos`;
+  return `${animal.emoji} *${animal.plural}* (${range} no mês)\n` +
+    `_${animal.vibe}_\n` +
+    tier.people.map(p =>
+      `• ${p.name} — ${retroCount(p.days, "treino", "treinos")} em ${getMonthNamePtBr(p.month).toLowerCase()}` +
+      (p.months > 1 ? ` (${animal.emoji} em ${p.months} meses)` : "")
+    ).join("\n");
 }

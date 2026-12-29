@@ -70,7 +70,10 @@ describe('/retro in January', () => {
       '🏆 *Pódio do ano*',
       '🕐 *Tribos*',
       '🎖️ *Prêmios*',
-      '🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em 2026... 👀',
+      '🐾 *Bestiário do grupo*',
+      '🦊 *As Raposas* (7 a 8 treinos no mês)',
+      '🐶 *Os Cachorros* (5 a 6 treinos no mês)',
+      '🐢 *As Tartarugas* (2 treinos no mês)',
       '🙌 Valeu, galera! Bora pra 2027 💪',
     ]);
   });
@@ -90,6 +93,8 @@ describe('/retro in January', () => {
     expect(text).toContain('• 3 atletas e 168 treinos');
     expect(text).toContain('🥇 Ana — 84 treinos');
     expect(text).toContain('🤝 Dupla do ano: Ana & Bia');
+    expect(text).toContain('• Ana — 7 treinos em janeiro (🦊 em 12 meses)');
+    expect(text).not.toContain('Dani'); // never trained
   });
 
   it('accepts the year and "grupo" in any order', () => {
