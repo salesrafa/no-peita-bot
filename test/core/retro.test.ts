@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { core } from '../helpers/gasCore';
+import { splitReply } from '../../src/core/messageParts';
 
 const {
   hasCheckInTime, checkInMinutes, timeTribeFor, computeRetro,
@@ -254,16 +255,45 @@ describe('formatRetroPerson', () => {
 });
 
 describe('formatRetroGroup', () => {
+  it('lists everyone under their highest animal, one message per animal from the top', () => {
+    const workouts: W[] = [];
+    for (let d = 1; d <= 30; d++) workouts.push(w('ana', at(4, d, 8))); // May: 🐉
+    for (let d = 1; d <= 29; d++) workouts.push(w('ana', at(6, d, 8))); // July: 🐉 again
+    for (let d = 1; d <= 16; d++) workouts.push(w('bia', at(2, d, 8))); // March: 🐆
+    for (let d = 1; d <= 16; d++) workouts.push(w('dani', at(3, d, 8))); // April: 🐆
+    workouts.push(w('caio', at(0, 1, 8))); // January: 🐔
+
+    const messages = splitReply(formatRetroGroup(retro(workouts).group, YEAR, false));
+    const start = messages.findIndex((m: string) => m.startsWith('🐾'));
+    expect(messages.slice(start, start + 3)).toEqual([
+      '🐾 *Bestiário do grupo*\n' +
+        '_O bicho mais alto de cada um em 2026, de cima pra baixo_\n\n' +
+        '🐉 *Os Dragões* (29+ treinos no mês)\n' +
+        '_lendário, fora da curva_\n' +
+        '• ANA — 30 treinos em maio (🐉 em 2 meses)',
+      '🐆 *As Onças* (15 a 17 treinos no mês)\n' +
+        '_predador ágil_\n' +
+        '• BIA — 16 treinos em março\n' +
+        '• DANI — 16 treinos em abril',
+      '🐔 *Os Frangos* (1 treino no mês)\n' +
+        '_tá começando!_\n' +
+        '• CAIO — 1 treino em janeiro',
+    ]);
+    expect(messages[start + 3].startsWith('🙌 Valeu, galera!')).toBe(true);
+    expect(messages.join('\n')).not.toContain('🔒');
+  });
+
   it('keeps the legendary animal secret until someone earns it', () => {
     const few = [1, 2, 3].map((d) => w('ana', at(0, d, 8)));
-    expect(formatRetroGroup(retro(few).group, YEAR, false))
-      .toContain('🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em 2026');
-
-    const dragon: W[] = [];
-    for (let d = 1; d <= 29; d++) dragon.push(w('ana', at(4, d, 8)));
-    const text = formatRetroGroup(retro(dragon).group, YEAR, false);
-    expect(text).toContain('🐉 *O bicho lendário*');
-    expect(text).toContain('Quem chegou lá: ANA (Maio)');
+    const messages = splitReply(formatRetroGroup(retro(few).group, YEAR, false));
+    const start = messages.findIndex((m: string) => m.startsWith('🐾'));
+    expect(messages.slice(start, start + 2)).toEqual([
+      '🐾 *Bestiário do grupo*\n' +
+        '_O bicho mais alto de cada um em 2026, de cima pra baixo_\n\n' +
+        '🔒 Tem um bicho lendário no topo do bestiário que ninguém desbloqueou em 2026... 👀',
+      '🐰 *Os Coelhos* (3 a 4 treinos no mês)\n_ligou o foguinho_\n• ANA — 3 treinos em janeiro',
+    ]);
+    expect(messages.join('\n')).not.toContain('Dragão');
   });
 
   it('shows the group numbers, podium, tribes and awards', () => {

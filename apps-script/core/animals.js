@@ -5,22 +5,23 @@
 // Secondary, individual, non-comparative ranking: each tier requires a fixed
 // number of workouts in the month, ordered from weakest to legendary. The tier
 // reflects only the person's own performance — it doesn't depend on others.
+// `plural` (with its article) names the whole tier, e.g. in /retro grupo.
 const ANIMALS = [
-  { min: 0,  emoji: "🥚", name: "Ovo",       vibe: "ainda não chocou no mês" },
-  { min: 1,  emoji: "🐔", name: "Frango",    vibe: "tá começando!" },
-  { min: 2,  emoji: "🐢", name: "Tartaruga", vibe: "devagar, mas não parou" },
-  { min: 3,  emoji: "🐰", name: "Coelho",    vibe: "ligou o foguinho" },
-  { min: 5,  emoji: "🐶", name: "Cachorro",  vibe: "animado e fiel ao treino" },
-  { min: 7,  emoji: "🦊", name: "Raposa",    vibe: "esperto, achou o ritmo" },
-  { min: 9,  emoji: "🐗", name: "Javali",    vibe: "brutão, entrou com tudo" },
-  { min: 12, emoji: "🐺", name: "Lobo",      vibe: "entrou na alcateia" },
-  { min: 15, emoji: "🐆", name: "Onça",      vibe: "predador ágil" },
-  { min: 18, emoji: "🐅", name: "Tigre",     vibe: "fera de respeito" },
-  { min: 21, emoji: "🐻", name: "Urso",      vibe: "força bruta" },
-  { min: 25, emoji: "🦁", name: "Leão",      vibe: "rei do mês" },
+  { min: 0,  emoji: "🥚", name: "Ovo",       plural: "Os Ovos",        vibe: "ainda não chocou no mês" },
+  { min: 1,  emoji: "🐔", name: "Frango",    plural: "Os Frangos",     vibe: "tá começando!" },
+  { min: 2,  emoji: "🐢", name: "Tartaruga", plural: "As Tartarugas",  vibe: "devagar, mas não parou" },
+  { min: 3,  emoji: "🐰", name: "Coelho",    plural: "Os Coelhos",     vibe: "ligou o foguinho" },
+  { min: 5,  emoji: "🐶", name: "Cachorro",  plural: "Os Cachorros",   vibe: "animado e fiel ao treino" },
+  { min: 7,  emoji: "🦊", name: "Raposa",    plural: "As Raposas",     vibe: "esperto, achou o ritmo" },
+  { min: 9,  emoji: "🐗", name: "Javali",    plural: "Os Javalis",     vibe: "brutão, entrou com tudo" },
+  { min: 12, emoji: "🐺", name: "Lobo",      plural: "Os Lobos",       vibe: "entrou na alcateia" },
+  { min: 15, emoji: "🐆", name: "Onça",      plural: "As Onças",       vibe: "predador ágil" },
+  { min: 18, emoji: "🐅", name: "Tigre",     plural: "Os Tigres",      vibe: "fera de respeito" },
+  { min: 21, emoji: "🐻", name: "Urso",      plural: "Os Ursos",       vibe: "força bruta" },
+  { min: 25, emoji: "🦁", name: "Leão",      plural: "Os Leões",       vibe: "rei do mês" },
   // secret: never previewed (help/notice/"remaining X"); only shows up once
   // someone actually earns it — it's the surprise at the top.
-  { min: 29, emoji: "🐉", name: "Dragão",    vibe: "lendário, fora da curva", secret: true },
+  { min: 29, emoji: "🐉", name: "Dragão",    plural: "Os Dragões",     vibe: "lendário, fora da curva", secret: true },
 ];
 
 // Given the month's workout total, returns { current, next, remaining }.
